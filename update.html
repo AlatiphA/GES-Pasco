@@ -1,14 +1,34 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GES Pasco — App update</title><link rel="icon" href="./icon-192.png"><style>body{background:#f4ede0;color:#2c1a0e;font:16px/1.6 Arial,sans-serif;margin:0}main{max-width:600px;margin:8vh auto;padding:28px;border:1px solid #d9d3c9;border-radius:16px;background:#fff}button{font:inherit;padding:12px 18px;margin:8px 8px 0 0;border:1px solid #956433;border-radius:10px;background:white;color:#79512a}#installUpdateBtn{background:#956433;color:white}button:disabled{opacity:.6}a{color:#79512a}[hidden]{display:none!important}</style></head><body data-update-recovery><main><h1>Update GES Pasco</h1><p>Install the latest reader and open it automatically. Your sign-in, bookmarks and saved study data stay on this device.</p><p id="updateStatus" role="status" aria-live="polite">Checking update support…</p><button id="checkUpdatesBtn">Check for updates</button><button id="installUpdateBtn" hidden>Install update</button><p><a href="./">Return to reader</a></p></main><script>globalThis.GES_PASCO_VERSION="1.0.67";</script><script>/* Compare the running page, active worker and a fresh published release before reporting current. */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GES Pasco — App update</title><link rel="icon" href="./icon-192.png"><style>body{background:#f4ede0;color:#2c1a0e;font:16px/1.6 Arial,sans-serif;margin:0}main{max-width:600px;margin:8vh auto;padding:28px;border:1px solid #d9d3c9;border-radius:16px;background:#fff}button{font:inherit;padding:12px 18px;margin:8px 8px 0 0;border:1px solid #956433;border-radius:10px;background:white;color:#79512a}#installUpdateBtn{background:#956433;color:white}button:disabled{opacity:.6}a{color:#79512a}[hidden]{display:none!important}.updateBadge{display:inline-flex;align-self:start;padding:5px 10px;border:1px solid var(--ui-border,#d4d9d4);border-radius:999px;font-size:12px;font-weight:700;background:var(--ui-raised,#faf8f4);color:var(--ui-text,#242b29)}
+.updateBadge[data-state="current"],.updateBadge[data-state="ready"]{border-color:var(--ui-accent,#805025);background:var(--ui-selected,#f4e9dc);color:var(--ui-accent,#805025)}
+.updateBadge[data-state="error"]{border-style:dashed;}
+.updateCheckDetails{display:grid;gap:8px;margin:12px 0;font-size:13px;}.updateCheckDetails>div{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;}.updateCheckDetails dt{color:var(--ui-muted,#606b66);}.updateCheckDetails dd{margin:0;overflow-wrap:anywhere;text-align:right;}
+</style></head><body data-update-recovery><main><h1>Update GES Pasco</h1><p>Install the latest reader and open it automatically. Your sign-in, bookmarks and saved study data stay on this device.</p><span id="updateBadge" class="updateBadge" data-state="idle" role="status">Not verified</span><dl class="updateCheckDetails"><div><dt>Latest release</dt><dd id="updateLatestRelease">Not checked yet</dd></div><div><dt>Last successful check</dt><dd id="updateLastChecked">Never</dd></div></dl><p id="updateStatus" role="status" aria-live="polite">Checking update support…</p><button id="checkUpdatesBtn">Check for updates</button><button id="installUpdateBtn" hidden>Install update</button><p><a href="./">Return to reader</a></p></main><script>globalThis.GES_PASCO_VERSION="1.0.68";</script><script>/* Compare the running page, active worker and a fresh published release before reporting current. */
 (() => {
  'use strict';
  const recovery=document.body.hasAttribute('data-update-recovery');
  const running=globalThis.GES_PASCO_VERSION,check=document.getElementById('checkUpdatesBtn'),install=document.getElementById('installUpdateBtn'),status=document.getElementById('updateStatus');
  document.querySelectorAll('[data-profile-version]').forEach(el=>el.textContent='v'+running);
  let registration=null,checking=false,installing=false,reloadRequested=false,latest=null,active=null,changed=false,activationCheck=null;
- const say=text=>status.textContent=text;
+ const badge=document.getElementById('updateBadge'),release=document.getElementById('updateLatestRelease'),checked=document.getElementById('updateLastChecked');
+ const historyKey='ges-pasco-update-check-v1';let successful=null;
+ try{const saved=JSON.parse(localStorage.getItem(historyKey));if(/^\d+\.\d+\.\d+$/.test(saved?.version||'')&&Number.isFinite(saved.checkedAt)&&saved.checkedAt>0&&saved.checkedAt<=Date.now())successful=saved;}catch{}
+ function details(){if(release)release.textContent=successful?'v'+successful.version:'Not checked yet';if(checked)checked.textContent=successful?new Date(successful.checkedAt).toLocaleString():'Never';}
+ function mark(text,state){if(badge){badge.textContent=text;badge.dataset.state=state;}}
+ const say=text=>{status.textContent=text;
+  if(/could not|unavailable|failed|not supported/i.test(text))mark('Check needed','error');
+  else if(/Connect to/i.test(text))mark('Offline','offline');
+  else if(/Checking/i.test(text))mark('Checking…','checking');
+  else if(/Downloading/i.test(text))mark('Downloading…','checking');
+  else if(/ready to install/i.test(text))mark('Ready to install','ready');
+  else if(/up to date/i.test(text))mark('Up to date','current');
+  else if(/Installing|Finishing/i.test(text))mark('Installing…','checking');
+  else if(/update is available/i.test(text))mark('Update available','available');
+  else mark('Not verified','idle');
+ };
+ details();
  function newer(a,b){const parse=v=>String(v||'').replace(/^v/,'').split('.').map(Number);if(!/^v?\d+\.\d+\.\d+$/.test(a||''))return false;const x=parse(a),y=parse(b);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i];}return false;}
  const reloadNeeded=()=>(recovery&&!!latest)||changed||newer(active,running)||newer(latest,running);
- function render(){check.disabled=checking||installing||!registration;install.hidden=!registration?.waiting&&!reloadNeeded();install.disabled=checking||installing||!!registration?.installing;install.textContent=installing?'Installing...':'Install update';}
+ function render(){check.disabled=checking||installing||!registration;install.hidden=!registration?.waiting&&!(reloadNeeded()&&!registration?.installing&&(changed||newer(active,running)));install.disabled=checking||installing||!!registration?.installing;install.textContent=installing?'Installing...':'Install update';}
  function timed(work,ms,message){let timer;return Promise.race([work,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]).finally(()=>clearTimeout(timer));}
  function ready(){say('Update ready to install.');render();}
  function workerVersion(worker){return new Promise(resolve=>{if(!worker){resolve(null);return;}const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();resolve(null);},2500);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(typeof e.data==='string'?e.data:null);};worker.postMessage('GET_VERSION',[channel.port2]);});}
@@ -54,8 +74,9 @@
    latest=await publishedVersion();verified=true;
    await timed(registration.update(),30000,'Update check timed out.');active=await workerVersion(registration.active||navigator.serviceWorker.controller);
    if(registration.installing){watch(registration.installing);say('Downloading update...');await waitForInstall(registration.installing);}
+   if(latest&&active){successful={version:latest,checkedAt:Date.now()};try{localStorage.setItem(historyKey,JSON.stringify(successful));}catch{}details();}
    describe(verified);
-  }catch(e){active=await workerVersion(registration.active||navigator.serviceWorker.controller);if(registration.waiting||reloadNeeded())describe();else say('Could not verify the latest release. Please retry.');console.warn('Update check failed:',e);}
+  }catch(e){active=await workerVersion(registration.active||navigator.serviceWorker.controller);if(registration.waiting||reloadNeeded())describe();else say('Could not verify the latest release. Please retry.');mark('Check failed','error');console.warn('Update check failed:',e);}
   finally{checking=false;render();}
  }
  async function installUpdate(){
