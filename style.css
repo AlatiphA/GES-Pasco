@@ -2060,3 +2060,8 @@ html[data-ui-theme="dark"] #momoBody .momoRecipientDetails h3 {color:#ffcc00;}
 .libraryUpdateBody .practiceMuted {color:var(--ui-muted);font-size:13px;overflow-wrap:anywhere;}
 .libraryUpdateBody #protectedContentStatus {padding:12px;border-radius:10px;background:var(--ui-selected);color:var(--ui-text);}
 .libraryUpdateBody .settingsCard>button {justify-self:start;}
+
+.updateBadge{display:inline-flex;align-self:start;padding:5px 10px;border:1px solid var(--ui-border,#d4d9d4);border-radius:999px;font-size:12px;font-weight:700;background:var(--ui-raised,#faf8f4);color:var(--ui-text,#242b29)}
+.updateBadge[data-state="current"],.updateBadge[data-state="ready"]{border-color:var(--ui-accent,#805025);background:var(--ui-selected,#f4e9dc);color:var(--ui-accent,#805025)}
+.updateBadge[data-state="error"]{border-style:dashed;}
+.updateCheckDetails{display:grid;gap:8px;margin:12px 0;font-size:13px;}.updateCheckDetails>div{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;}.updateCheckDetails dt{color:var(--ui-muted,#606b66);}.updateCheckDetails dd{margin:0;overflow-wrap:anywhere;text-align:right;}
