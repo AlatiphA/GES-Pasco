@@ -25,5 +25,22 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "id": "./index.html",
+  "screenshots": [
+    {
+      "src": "./screenshots/sign-in-mobile.jpg",
+      "sizes": "390x843",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Sign in to GES Pasco on your phone"
+    },
+    {
+      "src": "./screenshots/help-desktop.jpg",
+      "sizes": "1265x791",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "GES Pasco help and frequently asked questions"
+    }
   ]
 }

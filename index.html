@@ -4,6 +4,13 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 
   <meta charset="UTF-8" />
+  <script>
+  // Start installation before external libraries; the updater reuses this registration.
+  if ('serviceWorker' in navigator) {
+    window.gesPascoWorkerRegistration = navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'});
+    window.gesPascoWorkerRegistration.catch(() => {});
+  }
+  </script>
   <script src="./ui-theme.js"></script>
 
   <meta
